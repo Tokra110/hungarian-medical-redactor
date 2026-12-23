@@ -10,7 +10,7 @@ import os
 import sys
 from pathlib import Path
 
-VERSION = "1.1.0"  # the release tag must be "v" + this
+VERSION = "1.1.1"  # the release tag must be "v" + this
 APP_ID = "medical-redactor"  # program, package, desktop file and folder name
 REPOSITORY = "Tokra110/hungarian-medical-redactor"
 # Below %LOCALAPPDATA%. The installer and the verifier script use the same one.
