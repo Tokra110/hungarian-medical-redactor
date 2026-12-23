@@ -1,6 +1,6 @@
-# Manual runs build and fully verify a non-publishing Windows candidate.
-# On a v* tag, the same Windows gate plus Linux packaging must pass before
-# lean bundles are attached to a GitHub Release.
+# Manual runs build and fully verify non-publishing Windows and Linux candidates.
+# On a v* tag, the same gates must pass before lean bundles are attached to a
+# GitHub Release.
 
 name: release
 
@@ -11,7 +11,7 @@ on:
 
 jobs:
   linux:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -36,9 +36,22 @@ jobs:
         run: pyinstaller packaging/medical-redactor.spec --noconfirm
       - name: Selftest bundle
         run: ./dist/medical-redactor/medical-redactor --selftest
+      # Without the certificates of Ubuntu, as on Fedora: the package must bring its own.
+      - name: Verify the bundle with real models
+        timeout-minutes: 30
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          sudo mv /usr/lib/ssl /usr/lib/ssl.off
+          trap 'sudo mv /usr/lib/ssl.off /usr/lib/ssl' EXIT
+          ./dist/medical-redactor/medical-redactor --release-verify "$RUNNER_TEMP/verification"
       - name: Package
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          # A manual run has no version: its packages are only for a test.
+          case "$GITHUB_REF" in
+            refs/tags/v*) VERSION="${GITHUB_REF_NAME#v}" ;;
+            *) VERSION="9999.0.0" ;;
+          esac
           tar -C dist -czf "dist/medical-redactor-$VERSION-linux-x86_64.tar.gz" medical-redactor
           bash packaging/build_rpm.sh "$VERSION"
       - uses: actions/upload-artifact@v4

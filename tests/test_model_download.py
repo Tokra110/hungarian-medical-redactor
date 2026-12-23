@@ -210,3 +210,38 @@ def test_manifest_entries_have_hashes_and_sizes():
         for f in spec.files:
             assert len(f.sha256) == 64
             assert f.bytes > 0
+
+
+def test_the_download_knows_certificates_when_the_system_has_none(monkeypatch):
+    # The Linux package, built on Ubuntu, finds no certificates on Fedora.
+    import ssl
+
+    from medical_redactor_onnx import download
+
+    monkeypatch.setenv("SSL_CERT_FILE", "/nonexistent")
+    monkeypatch.setenv("SSL_CERT_DIR", "/nonexistent")
+    assert not ssl.create_default_context().get_ca_certs()
+
+    context = download._https_context()
+
+    assert len(context.get_ca_certs()) > 50
+    assert context.check_hostname and context.verify_mode == ssl.CERT_REQUIRED
+
+
+def test_the_download_uses_those_certificates(monkeypatch, tmp_path):
+    from medical_redactor_onnx import download
+
+    seen = []
+
+    def no_network(*_args, **options):
+        seen.append(options["context"])
+        raise OSError("no network in a test")
+
+    monkeypatch.setenv("MEDICAL_REDACTOR_MODEL_DIR", str(tmp_path))
+    monkeypatch.setattr(download, "_https_context", lambda: "ours")
+    monkeypatch.setattr(download.urllib.request, "urlopen", no_network)
+    spec = ModelSpec("test-model", "https://example.com", (FileSpec("model.onnx", 1, "0" * 64),))
+    with pytest.raises(DownloadError):
+        download_model(spec)
+
+    assert seen == ["ours"]

@@ -9,6 +9,8 @@ tokenizers>=0.20,<1
 transformers>=4.40,<5
 numpy<3
 PySide6-Essentials>=6.7,<7
+# The certificates for the model download, for a Linux that keeps its own elsewhere.
+certifi
 # Makes the sample PDFs of the release check, which the app ships.
 reportlab>=4
 # Only for the tests, the app does not import it.

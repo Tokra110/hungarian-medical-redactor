@@ -11,11 +11,14 @@ from __future__ import annotations
 import hashlib
 import http.client
 import json
+import ssl
 import threading
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
+
+import certifi
 
 import app_info
 from gui.i18n import TranslatedError, t
@@ -157,6 +160,17 @@ def _download_missing(
         done = _download_file(spec.base_url, file, target, done, total, progress, should_cancel)
 
 
+def _https_context() -> ssl.SSLContext:
+    """The certificates of the system, and the ones that the app carries with it.
+
+    The Linux package is built on Ubuntu and looks for the system's certificates
+    where Ubuntu keeps them. Fedora and others keep them in another place.
+    """
+    context = ssl.create_default_context()
+    context.load_verify_locations(certifi.where())
+    return context
+
+
 def _download_file(
     base_url: str,
     file: FileSpec,
@@ -170,7 +184,9 @@ def _download_file(
     part = target.parent / (target.name + ".part")
     request = urllib.request.Request(url, headers={"User-Agent": app_info.APP_ID})
     try:
-        with urllib.request.urlopen(request, timeout=_TIMEOUT_SECONDS) as resp:
+        with urllib.request.urlopen(
+            request, timeout=_TIMEOUT_SECONDS, context=_https_context()
+        ) as resp:
             with open(part, "wb") as out:
                 while True:
                     if should_cancel and should_cancel():
