@@ -76,6 +76,8 @@ function Invoke-InstalledVerification {
     }
     catch {
         Show-DiagnosticLog -LogPath $logPath
+        # Written when the application hung: the place where it stood.
+        Show-DiagnosticLog -LogPath (Join-Path $VerificationDir "hang.txt")
         throw
     }
     finally {

@@ -1,6 +1,7 @@
 import os
 import sys
 import logging
+import traceback
 from pathlib import Path
 
 # Route file dialogs through the XDG desktop portal so the desktop's own
@@ -93,5 +94,8 @@ if __name__ == "__main__":
             sys.exit(run_release_verification(work_dir))
         except Exception:
             logger.exception("Installed release verification failed")
-            raise
+            traceback.print_exc()
+            # Not "raise": the Windows build has no console, so it shows an error
+            # box and waits for a click that never comes on a build server.
+            sys.exit(1)
     sys.exit(run())

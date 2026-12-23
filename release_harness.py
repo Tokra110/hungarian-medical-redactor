@@ -7,10 +7,15 @@ downloader, PDF pipeline, output writer, and GUI entry point used by users.
 
 from __future__ import annotations
 
+import faulthandler
 import json
 from pathlib import Path
 from typing import Sequence
 
+
+# A check that hangs ends after this time and writes where it stood.
+HANG_SECONDS = 20 * 60
+HANG_FILE = "hang.txt"
 
 _NAME = "Teszt Elek"
 _EMAIL = "teszt.elek@example.com"
@@ -170,10 +175,19 @@ def _run_gui_smoke() -> None:
 
 def run_release_verification(work_dir: Path) -> int:
     """Run the full installed-application verification."""
-    from redactor import process_pdfs
-
     work_dir = Path(work_dir).resolve()
     work_dir.mkdir(parents=True, exist_ok=False)
+    with open(work_dir / HANG_FILE, "w", encoding="utf-8") as hang_file:
+        faulthandler.dump_traceback_later(HANG_SECONDS, exit=True, file=hang_file)
+        try:
+            return _verify(work_dir)
+        finally:
+            faulthandler.cancel_dump_traceback_later()
+
+
+def _verify(work_dir: Path) -> int:
+    from redactor import process_pdfs
+
     input_dir = work_dir / "input"
     output_dir = work_dir / "output"
 

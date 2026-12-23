@@ -98,6 +98,7 @@ jobs:
             "packaging\medical-redactor.iss"
       - name: Verify installed Windows application
         shell: pwsh
+        timeout-minutes: 75
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
