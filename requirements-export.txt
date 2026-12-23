@@ -1,0 +1,9 @@
+-r requirements.txt
+
+# Export-only dependencies. These are intentionally excluded from runtime
+# requirements because they pull in the large PyTorch stack.
+# Same version range as docling-slim in requirements.txt.
+docling>=2.96,<2.97
+torch
+onnx>=1.16
+onnxscript>=0.5
